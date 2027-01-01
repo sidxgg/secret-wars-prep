@@ -29,7 +29,7 @@ object ProgressCalculator {
                 totalReleasedEpisodes = 0,
                 totalAllEpisodes = totalAll,
                 completionPercent = 0f,
-                derivedStatus = if (existingStatus == WatchStatus.PLANNED) WatchStatus.PLANNED else WatchStatus.NOT_STARTED,
+                derivedStatus = WatchStatus.NOT_STARTED,
                 nextUnwatchedEpisodeId = null
             )
         }
@@ -39,11 +39,7 @@ object ProgressCalculator {
         val nextUnwatched = released.firstOrNull { ep -> episodeProgressMap[ep.id]?.isWatched != true }?.id
 
         val derivedStatus = when {
-            watchedCount == 0 -> when (existingStatus) {
-                WatchStatus.PLANNED -> WatchStatus.PLANNED
-                WatchStatus.PAUSED -> WatchStatus.PAUSED
-                else -> WatchStatus.NOT_STARTED
-            }
+            watchedCount == 0 -> if (existingStatus == WatchStatus.PAUSED) WatchStatus.PAUSED else WatchStatus.NOT_STARTED
             watchedCount < released.size -> when (existingStatus) {
                 WatchStatus.PAUSED -> WatchStatus.PAUSED
                 WatchStatus.REWATCHING -> WatchStatus.REWATCHING

@@ -1,5 +1,6 @@
 package com.beyond.companion.ui.home
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -12,24 +13,26 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedIconButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,295 +40,418 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.beyond.companion.data.remote.SyncStatus
 import com.beyond.companion.data.repository.BeyondRepository
-import com.beyond.companion.ui.components.AnimatedProgressRing
-import com.beyond.companion.ui.components.OfflineBanner
+import com.beyond.companion.domain.engine.WatchPathEntry
+import com.beyond.companion.domain.model.ContentItem
+import com.beyond.companion.domain.model.Universe
 import com.beyond.companion.ui.components.PosterArtwork
 import com.beyond.companion.ui.components.RelevanceTierBadge
-import com.beyond.companion.ui.components.formatMinutesReadable
+import kotlin.math.roundToInt
 
 @Composable
 fun HomeScreen(
     repository: BeyondRepository,
     onOpenDetail: (String) -> Unit,
     onOpenExplore: () -> Unit,
-    onOpenWatchPath: () -> Unit,
-    onOpenSettings: () -> Unit
+    onOpenStats: () -> Unit
 ) {
     val vm: HomeViewModel = viewModel(factory = HomeViewModel.factory(repository))
     val state by vm.uiState.collectAsStateWithLifecycle()
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 112.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
-        // 1. Cinematic Hero Section
+        // 1. Calm, minimal editorial header + rounded countdown pill
         item {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(
-                        Brush.linearGradient(
-                            listOf(
-                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f),
-                                MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f),
-                                MaterialTheme.colorScheme.surface
-                            )
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = if (state.displayName != null) "Hey, ${state.displayName}" else "BEYOND",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary
                         )
-                    )
-                    .padding(20.dp)
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column {
-                            Text(
-                                text = "BEYOND",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.secondary
-                            )
-                            Text(
-                                text = state.userName?.let { "Welcome back, $it" } ?: "Road to Secret Wars",
-                                style = MaterialTheme.typography.headlineMedium
-                            )
-                        }
-                        Row {
-                            IconButton(onClick = onOpenExplore) {
-                                Icon(Icons.Rounded.Search, contentDescription = "Search catalogue")
-                            }
-                            IconButton(onClick = onOpenSettings) {
-                                Icon(Icons.Rounded.Settings, contentDescription = "Settings")
-                            }
-                        }
+                        Text(
+                            text = "Road to Secret Wars",
+                            style = MaterialTheme.typography.headlineMedium
+                        )
                     }
+                    FilledTonalIconButton(
+                        onClick = onOpenExplore,
+                        shape = CircleShape
+                    ) {
+                        Icon(Icons.Rounded.Search, contentDescription = "Search catalogue")
+                    }
+                }
 
-                    Text(
-                        text = if (state.daysUntilSecretWars > 0) {
-                            "${state.daysUntilSecretWars} days until Avengers: Secret Wars (${state.secretWarsReleaseLabel})"
-                        } else {
-                            "Avengers: Secret Wars (${state.secretWarsReleaseLabel})"
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f))
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            Icons.Rounded.CalendarMonth,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Text(
+                            text = "${state.daysUntilSecretWars} days until Avengers: Secret Wars · Dec 17, 2027",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
                 }
             }
         }
 
-        if (state.syncStatus == SyncStatus.OFFLINE_PENDING) {
-            item { OfflineBanner() }
-        }
-
-        // 2. Your Next Mission
+        // 2. Spacious "Up Next" Hero Card
         state.nextMission?.let { mission ->
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("Your Next Mission", style = MaterialTheme.typography.titleLarge)
-                        Text(
-                            text = "Step #${mission.sequenceNumber} · ${state.selectedPath.displayName}",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.secondary
-                        )
-                    }
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        shape = RoundedCornerShape(20.dp),
-                        modifier = Modifier.fillMaxWidth().clickable { onOpenDetail(mission.item.id) }
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(16.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            PosterArtwork(item = mission.item, modifier = Modifier.width(96.dp))
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                RelevanceTierBadge(tier = mission.item.relevanceTier, compact = true)
-                                Text(
-                                    text = mission.item.title,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = mission.item.narrativeSignificance,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 3,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Button(onClick = { onOpenDetail(mission.item.id) }) {
-                                        Icon(Icons.Rounded.PlayArrow, contentDescription = null)
-                                        Text(" Open")
-                                    }
-                                    if (!mission.item.isSeries) {
-                                        OutlinedButton(onClick = { vm.quickMarkWatched(mission.item.id) }) {
-                                            Icon(Icons.Rounded.Check, contentDescription = "Mark watched")
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
+                UpNextHeroCard(
+                    mission = mission,
+                    pathLabel = state.preferredPathLabel,
+                    onOpen = { onOpenDetail(mission.item.id) },
+                    onQuickWatch = { vm.quickMarkWatched(mission.item.id) }
+                )
             }
         }
 
-        // 3. Continue Watching
-        if (state.continueWatching.isNotEmpty()) {
+        // 3. Relaxed Preparation Progress Card
+        state.summary?.let { summary ->
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Continue Watching", style = MaterialTheme.typography.titleLarge)
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        items(state.continueWatching, key = { it.first.id }) { (item, frac) ->
-                            Card(
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                                shape = RoundedCornerShape(16.dp),
-                                modifier = Modifier.width(156.dp).clickable { onOpenDetail(item.id) }
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(10.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    PosterArtwork(item = item, modifier = Modifier.fillMaxWidth())
-                                    Text(item.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    LinearProgressIndicator(
-                                        progress = { frac },
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
+                val pathSum = summary.selectedPathSummary
+                val essSum = summary.essentialPathSummary
+                val pct = (pathSum.completionPercent * 100f).roundToInt()
+                val remHours = pathSum.estimatedMinutesRemaining / 60
+                val remMins = pathSum.estimatedMinutesRemaining % 60
 
-        // 4. Your Multiverse Progress Snapshot
-        item {
-            val ess = state.essentialSummary
-            val all = state.overallSummary
-            if (ess != null && all != null) {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    shape = RoundedCornerShape(20.dp),
-                    modifier = Modifier.fillMaxWidth().clickable { onOpenWatchPath() }
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(26.dp))
+                        .clickable { onOpenStats() },
+                    shape = RoundedCornerShape(26.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
                 ) {
                     Column(
-                        modifier = Modifier.padding(18.dp),
+                        modifier = Modifier.padding(20.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        Text("Your Multiverse Progress", style = MaterialTheme.typography.titleLarge)
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceEvenly,
+                            horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            AnimatedProgressRing(
-                                progress = ess.completionPercent,
-                                label = "Essential",
-                                accentColor = MaterialTheme.colorScheme.secondary
+                            Column {
+                                Text(
+                                    text = state.preferredPathLabel,
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+                                Text(
+                                    text = "${pathSum.completedTitles} of ${pathSum.totalTitles} completed · ${remHours}h ${remMins}m left",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.primaryContainer
+                            ) {
+                                Text(
+                                    text = "$pct%",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                )
+                            }
+                        }
+
+                        LinearProgressIndicator(
+                            progress = { pathSum.completionPercent.coerceIn(0f, 1f) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(8.dp)
+                                .clip(CircleShape),
+                            strokeCap = StrokeCap.Round
+                        )
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Essential Path: ${essSum.completedTitles}/${essSum.totalTitles} done",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            AnimatedProgressRing(
-                                progress = all.completionPercent,
-                                label = "Catalogue",
-                                accentColor = MaterialTheme.colorScheme.primary
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(
+                                    text = "Full stats",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                Icon(
+                                    Icons.AutoMirrored.Rounded.ArrowForward,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 4. Continue Watching (only visible when active)
+        if (state.continueWatching.isNotEmpty()) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Continue Watching", style = MaterialTheme.typography.titleMedium)
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        items(state.continueWatching, key = { it.first.id }) { (item, frac) ->
+                            ContinueWatchingCard(
+                                item = item,
+                                fraction = frac,
+                                onClick = { onOpenDetail(item.id) }
                             )
                         }
-                        Text(
-                            text = "${ess.completedTitles}/${ess.totalTitles} Essential completed · Est. ${formatMinutesReadable(ess.estimatedMinutesRemaining)} remaining on Essential Path",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                    }
+                }
+            }
+        }
+
+        // 5. Explore by Universe (sleek rounded pills)
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Multiverse Realities", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        text = "Browse all",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .clickable { onOpenExplore() }
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    items(state.universeCounts, key = { it.first.name }) { (universe, count) ->
+                        UniversePillCard(
+                            universe = universe,
+                            count = count,
+                            onClick = onOpenExplore
                         )
                     }
                 }
             }
         }
+    }
+}
 
-        // 5. Explore by Universe
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Explore by Universe", style = MaterialTheme.typography.titleLarge)
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    items(state.universes) { (universe, count) ->
-                        Card(
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                            shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier.clickable { onOpenExplore() }
+@Composable
+private fun UpNextHeroCard(
+    mission: WatchPathEntry,
+    pathLabel: String,
+    onOpen: () -> Unit,
+    onQuickWatch: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(28.dp))
+            .clickable { onOpen() },
+        shape = RoundedCornerShape(28.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f))
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    Brush.linearGradient(
+                        colors = listOf(
+                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.28f),
+                            MaterialTheme.colorScheme.surfaceContainer
+                        )
+                    )
+                )
+        ) {
+            Column(
+                modifier = Modifier.padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Up Next · Step #${mission.sequenceNumber}",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    RelevanceTierBadge(tier = mission.item.relevanceTier, compact = true)
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    PosterArtwork(
+                        item = mission.item,
+                        modifier = Modifier.width(104.dp),
+                        cornerRadius = 18.dp
+                    )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = mission.item.title,
+                            style = MaterialTheme.typography.titleLarge,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = "${mission.item.releaseYear} · ${mission.item.universe.designation} · $pathLabel",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = mission.item.spoilerFreeSynopsis,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column(
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            Button(
+                                onClick = onOpen,
+                                shape = CircleShape,
+                                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp)
                             ) {
-                                Text(universe.designation, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
-                                Text(universe.displayName, style = MaterialTheme.typography.titleSmall)
-                                Text("$count titles", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Open")
+                            }
+                            OutlinedIconButton(
+                                onClick = onQuickWatch,
+                                shape = CircleShape
+                            ) {
+                                Icon(Icons.Rounded.Check, contentDescription = "Mark watched")
                             }
                         }
                     }
                 }
             }
         }
+    }
+}
 
-        // 6. Recently Updated Activity
-        if (state.recentlyUpdated.isNotEmpty()) {
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Recently Updated", style = MaterialTheme.typography.titleLarge)
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        items(state.recentlyUpdated, key = { it.id }) { item ->
-                            Column(
-                                modifier = Modifier.width(120.dp).clickable { onOpenDetail(item.id) },
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                PosterArtwork(item = item, modifier = Modifier.fillMaxWidth())
-                                Text(item.title, style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            }
-                        }
-                    }
-                }
+@Composable
+private fun ContinueWatchingCard(
+    item: ContentItem,
+    fraction: Float,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .width(140.dp)
+            .clip(RoundedCornerShape(22.dp))
+            .clickable { onClick() },
+        shape = RoundedCornerShape(22.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+    ) {
+        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            PosterArtwork(item = item, modifier = Modifier.fillMaxWidth(), cornerRadius = 14.dp)
+            Text(
+                text = item.title,
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            LinearProgressIndicator(
+                progress = { fraction.coerceIn(0f, 1f) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(5.dp)
+                    .clip(CircleShape),
+                strokeCap = StrokeCap.Round
+            )
+        }
+    }
+}
+
+@Composable
+private fun UniversePillCard(
+    universe: Universe,
+    count: Int,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .clip(CircleShape)
+            .clickable { onClick() },
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f))
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 11.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = universe.displayName,
+                style = MaterialTheme.typography.labelLarge
+            )
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+            ) {
+                Text(
+                    text = "$count",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                )
             }
         }
-
-        // 7. Optional Discoveries
-        if (state.optionalDiscoveries.isNotEmpty()) {
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Optional Multiverse Discoveries", style = MaterialTheme.typography.titleLarge)
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        items(state.optionalDiscoveries, key = { it.id }) { item ->
-                            Column(
-                                modifier = Modifier.width(128.dp).clickable { onOpenDetail(item.id) },
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                PosterArtwork(item = item, modifier = Modifier.fillMaxWidth())
-                                Text(item.title, style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                Text(item.universe.designation, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        item { Spacer(Modifier.height(24.dp)) }
     }
 }

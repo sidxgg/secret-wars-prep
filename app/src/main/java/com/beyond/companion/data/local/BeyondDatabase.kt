@@ -14,7 +14,7 @@ import androidx.room.RoomDatabase
         PaletteCacheEntity::class,
         UserPreferencesEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class BeyondDatabase : RoomDatabase() {
@@ -31,6 +31,6 @@ abstract class BeyondDatabase : RoomDatabase() {
                 context.applicationContext,
                 BeyondDatabase::class.java,
                 "beyond_companion.db"
-            ).fallbackToDestructiveMigration(dropAllTables = false).build()
+            ).fallbackToDestructiveMigration(dropAllTables = true).build()
     }
 }

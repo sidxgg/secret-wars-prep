@@ -145,6 +145,13 @@ data class UserPreferencesEntity(
     val useDynamicColor: Boolean = false,
     val reducedMotionOverride: Boolean = false,
     val spoilerShieldEnabled: Boolean = true,
+    val showUnreleasedTitles: Boolean = true,
+    val autoAdvanceEpisode: Boolean = true,
+    val comfortDensity: Boolean = true,
+    val highContrastBorders: Boolean = false,
+    val defaultExploreLayout: String = com.beyond.companion.domain.model.BrowseLayoutMode.POSTER_GRID.name,
+    val localDisplayName: String = "",
+    val userTmdbApiKey: String = "",
     val updatedAtMillis: Long = 0L
 ) {
     fun toDomain() = UserPreferences(
@@ -154,6 +161,15 @@ data class UserPreferencesEntity(
         useDynamicColor = useDynamicColor,
         reducedMotionOverride = reducedMotionOverride,
         spoilerShieldEnabled = spoilerShieldEnabled,
+        showUnreleasedTitles = showUnreleasedTitles,
+        autoAdvanceEpisode = autoAdvanceEpisode,
+        comfortDensity = comfortDensity,
+        highContrastBorders = highContrastBorders,
+        defaultExploreLayout = runCatching {
+            com.beyond.companion.domain.model.BrowseLayoutMode.valueOf(defaultExploreLayout)
+        }.getOrDefault(com.beyond.companion.domain.model.BrowseLayoutMode.POSTER_GRID),
+        localDisplayName = localDisplayName,
+        userTmdbApiKey = userTmdbApiKey,
         updatedAtMillis = updatedAtMillis
     )
 
@@ -166,6 +182,13 @@ data class UserPreferencesEntity(
             useDynamicColor = d.useDynamicColor,
             reducedMotionOverride = d.reducedMotionOverride,
             spoilerShieldEnabled = d.spoilerShieldEnabled,
+            showUnreleasedTitles = d.showUnreleasedTitles,
+            autoAdvanceEpisode = d.autoAdvanceEpisode,
+            comfortDensity = d.comfortDensity,
+            highContrastBorders = d.highContrastBorders,
+            defaultExploreLayout = d.defaultExploreLayout.name,
+            localDisplayName = d.localDisplayName,
+            userTmdbApiKey = d.userTmdbApiKey,
             updatedAtMillis = d.updatedAtMillis
         )
     }

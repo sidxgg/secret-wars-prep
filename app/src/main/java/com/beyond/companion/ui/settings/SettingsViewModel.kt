@@ -7,86 +7,123 @@ import androidx.lifecycle.viewModelScope
 import com.beyond.companion.data.remote.AuthUserState
 import com.beyond.companion.data.remote.SyncStatus
 import com.beyond.companion.data.repository.BeyondRepository
+import com.beyond.companion.domain.model.BrowseLayoutMode
 import com.beyond.companion.domain.model.ThemeMode
 import com.beyond.companion.domain.model.UserPreferences
 import com.beyond.companion.domain.model.WatchPathType
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-data class SettingsUiState(
-    val preferences: UserPreferences = UserPreferences(),
-    val auth: AuthUserState = AuthUserState(),
-    val syncStatus: SyncStatus = SyncStatus.LOCAL_ONLY,
-    val lastSyncedMillis: Long? = null,
-    val statusMessage: String? = null
-)
+class SettingsViewModel(val repository: BeyondRepository) : ViewModel() {
 
-class SettingsViewModel(private val repository: BeyondRepository) : ViewModel() {
+    val preferences: StateFlow<UserPreferences> = repository.preferences
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UserPreferences())
 
-    private val messageFlow = MutableStateFlow<String?>(null)
+    val authState: StateFlow<AuthUserState> = repository.authState
+    val syncStatus: StateFlow<SyncStatus> = repository.syncStatus
+    val tmdbEnrichedCount: StateFlow<Int> = repository.tmdbEnrichedCount
+    val isEnrichingTmdb: StateFlow<Boolean> = repository.isEnrichingTmdb
 
-    val uiState: StateFlow<SettingsUiState> = combine(
-        repository.preferences,
-        repository.authState,
-        repository.syncStatus,
-        repository.lastSyncedMillis,
-        messageFlow
-    ) { prefs, auth, sync, lastSynced, msg ->
-        SettingsUiState(prefs, auth, sync, lastSynced, msg)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SettingsUiState())
+    private val _statusMessage = MutableStateFlow<String?>(null)
+    val statusMessage: StateFlow<String?> = _statusMessage.asStateFlow()
 
-    fun setThemeMode(mode: ThemeMode) = viewModelScope.launch {
-        repository.updatePreferences { it.copy(themeMode = mode) }
+    fun setThemeMode(mode: ThemeMode) = updatePrefs { it.copy(themeMode = mode) }
+    fun setDynamicColor(enabled: Boolean) = updatePrefs { it.copy(useDynamicColor = enabled) }
+    fun setReducedMotion(enabled: Boolean) = updatePrefs { it.copy(reducedMotionOverride = enabled) }
+    fun setComfortDensity(enabled: Boolean) = updatePrefs { it.copy(comfortDensity = enabled) }
+    fun setHighContrastBorders(enabled: Boolean) = updatePrefs { it.copy(highContrastBorders = enabled) }
+
+    fun setPreferredWatchPath(path: WatchPathType) = updatePrefs { it.copy(preferredWatchPath = path) }
+    fun setSpoilerShield(enabled: Boolean) = updatePrefs { it.copy(spoilerShieldEnabled = enabled) }
+    fun setShowUnreleased(enabled: Boolean) = updatePrefs { it.copy(showUnreleasedTitles = enabled) }
+    fun setAutoAdvanceEpisode(enabled: Boolean) = updatePrefs { it.copy(autoAdvanceEpisode = enabled) }
+    fun setDefaultExploreLayout(layout: BrowseLayoutMode) = updatePrefs { it.copy(defaultExploreLayout = layout) }
+
+    fun saveLocalDisplayName(name: String) {
+        updatePrefs { it.copy(localDisplayName = name.trim()) }
+        _statusMessage.value = "Profile name updated."
     }
 
-    fun setDynamicColor(enabled: Boolean) = viewModelScope.launch {
-        repository.updatePreferences { it.copy(useDynamicColor = enabled) }
+    fun saveTmdbKeyAndSync(apiKey: String) {
+        val cleaned = apiKey.trim()
+        viewModelScope.launch {
+            repository.updatePreferences { it.copy(userTmdbApiKey = cleaned) }
+            if (cleaned.isBlank()) {
+                _statusMessage.value = "TMDB API key cleared."
+                return@launch
+            }
+            _statusMessage.value = "Syncing official posters, ratings & trailers from TMDB…"
+            val count = repository.enrichAllCatalogFromTmdb(cleaned)
+            _statusMessage.value = if (count > 0) {
+                "Synced official posters & trailers for $count titles!"
+            } else {
+                "Could not reach TMDB or key was rejected. Double-check your TMDB API key (v3)."
+            }
+        }
     }
 
-    fun setReducedMotion(enabled: Boolean) = viewModelScope.launch {
-        repository.updatePreferences { it.copy(reducedMotionOverride = enabled) }
+    fun signInWithGoogle(activityContext: Context) {
+        viewModelScope.launch {
+            val res = repository.signInWithGoogleAndMigrate(activityContext)
+            _statusMessage.value = res.fold(
+                onSuccess = { "Signed in as ${it.displayName ?: it.email ?: "Google User"}." },
+                onFailure = { it.message ?: "Google Sign-In failed." }
+            )
+        }
     }
 
-    fun setPreferredPath(path: WatchPathType) = viewModelScope.launch {
-        repository.updatePreferences { it.copy(preferredWatchPath = path) }
+    fun signOut() {
+        viewModelScope.launch {
+            repository.authManager.signOut()
+            _statusMessage.value = "Signed out. Switched to Local Guest Mode."
+        }
     }
 
-    fun signInWithGoogle(activityContext: Context) = viewModelScope.launch {
-        val res = repository.signInWithGoogleAndMigrate(activityContext)
-        messageFlow.value = res.fold(
-            onSuccess = { "Signed in and synced local progress." },
-            onFailure = { it.message ?: "Sign-in failed." }
-        )
+    fun syncNow() {
+        viewModelScope.launch {
+            repository.syncNow()
+            _statusMessage.value = "Cloud sync triggered."
+        }
     }
 
-    fun signOut(activityContext: Context) = viewModelScope.launch {
-        repository.authManager.signOut(activityContext)
-        messageFlow.value = "Signed out. Local tracking remains available."
+    fun resetProgressOnly() {
+        viewModelScope.launch {
+            repository.resetProgressOnly()
+            _statusMessage.value = "Watch progress cleared. Preferences & TMDB key kept."
+        }
     }
 
-    fun triggerSync() = viewModelScope.launch {
-        repository.syncNow()
-        messageFlow.value = "Cloud synchronisation completed."
+    fun deleteAllData(deleteCloud: Boolean) {
+        viewModelScope.launch {
+            repository.clearAllLocalAndRemoteData(deleteCloud)
+            _statusMessage.value = "All local data cleared."
+        }
     }
 
-    suspend fun generateJsonBackup(): String = repository.exportJsonBackup()
-    suspend fun generateCsvBackup(): String = repository.exportCsvBackup()
-
-    fun importJson(raw: String) = viewModelScope.launch {
-        val res = repository.importJsonBackup(raw)
-        messageFlow.value = res.fold(
-            onSuccess = { count -> "Restored $count tracked items from backup." },
-            onFailure = { "Import failed: ${it.message}" }
-        )
+    fun exportJson(onReady: (String) -> Unit) {
+        viewModelScope.launch { onReady(repository.exportJsonBackup()) }
     }
 
-    fun deleteAllData(deleteAccount: Boolean) = viewModelScope.launch {
-        repository.clearAllLocalAndRemoteData(deleteAccount)
-        messageFlow.value = "All personal tracking data has been cleared."
+    fun exportCsv(onReady: (String) -> Unit) {
+        viewModelScope.launch { onReady(repository.exportCsvBackup()) }
+    }
+
+    fun importJson(raw: String) {
+        viewModelScope.launch {
+            val res = repository.importJsonBackup(raw)
+            _statusMessage.value = res.fold(
+                onSuccess = { "Restored $it tracked titles from backup." },
+                onFailure = { "Import failed: ${it.message}" }
+            )
+        }
+    }
+
+    private fun updatePrefs(transform: (UserPreferences) -> UserPreferences) {
+        viewModelScope.launch { repository.updatePreferences(transform) }
     }
 
     companion object {

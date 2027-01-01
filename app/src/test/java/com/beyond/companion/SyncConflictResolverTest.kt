@@ -13,7 +13,7 @@ class SyncConflictResolverTest {
     fun mergeProgress_prefersNewerTimestampWhilePreservingNotesAndGuestItems() {
         val local = listOf(
             UserProgress("mcu_loki", WatchStatus.WATCHED, personalRating = 5f, notes = "Incredible finale", updatedAtMillis = 2000L),
-            UserProgress("guest_only", WatchStatus.PLANNED, isFavourite = true, updatedAtMillis = 1500L)
+            UserProgress("guest_only", WatchStatus.IN_PROGRESS, isFavourite = true, updatedAtMillis = 1500L)
         )
         val remote = listOf(
             UserProgress("mcu_loki", WatchStatus.IN_PROGRESS, personalRating = null, notes = "", updatedAtMillis = 1000L),

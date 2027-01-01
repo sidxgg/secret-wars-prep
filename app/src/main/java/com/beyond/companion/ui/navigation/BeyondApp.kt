@@ -1,22 +1,37 @@
 package com.beyond.companion.ui.navigation
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -32,10 +47,10 @@ import com.beyond.companion.ui.explore.ExploreScreen
 import com.beyond.companion.ui.home.HomeScreen
 import com.beyond.companion.ui.library.LibraryScreen
 import com.beyond.companion.ui.onboarding.OnboardingScreen
-import com.beyond.companion.ui.settings.SettingsScreen
+import com.beyond.companion.ui.settings.SettingsCategory
+import com.beyond.companion.ui.settings.SettingsSubScreen
 import com.beyond.companion.ui.statistics.StatisticsScreen
 import com.beyond.companion.ui.theme.BeyondTheme
-import com.beyond.companion.ui.watchpath.WatchPathScreen
 
 @Composable
 fun BeyondApp(
@@ -43,136 +58,238 @@ fun BeyondApp(
     windowSizeClass: WindowSizeClass
 ) {
     val prefs by repository.preferences.collectAsStateWithLifecycle(initialValue = UserPreferences())
-    val navController = rememberNavController()
-    val backStack by navController.currentBackStackEntryAsState()
-    val currentRoute = backStack?.destination?.route
-
-    val showTopLevelChrome = TopLevelDestination.entries.any { it.route == currentRoute }
-    val useNavigationRail = windowSizeClass.widthSizeClass != WindowWidthSizeClass.Compact
-    val startDestination = if (prefs.onboardingCompleted) TopLevelDestination.HOME.route else BeyondRoutes.ONBOARDING
 
     BeyondTheme(
         themeMode = prefs.themeMode,
         useDynamicColor = prefs.useDynamicColor,
-        reducedMotion = prefs.reducedMotionOverride
+        reducedMotion = prefs.reducedMotionOverride,
+        comfortDensity = prefs.comfortDensity,
+        highContrastBorders = prefs.highContrastBorders
     ) {
-        val navigateTopLevel: (TopLevelDestination) -> Unit = { dest ->
-            navController.navigate(dest.route) {
-                popUpTo(navController.graph.findStartDestination().id) {
-                    saveState = true
-                }
+        val navController = rememberNavController()
+        val backStackEntry by navController.currentBackStackEntryAsState()
+        val currentDestination = backStackEntry?.destination
+        val topLevelRoutes = remember { TopLevelDestination.entries.map { it.route }.toSet() }
+        val showChrome = currentDestination?.route in topLevelRoutes
+        val useRail = windowSizeClass.widthSizeClass != WindowWidthSizeClass.Compact
+
+        val startDest = if (prefs.onboardingCompleted) TopLevelDestination.HOME.route else BeyondRoutes.ONBOARDING
+
+        fun navigateTopLevel(route: String) {
+            navController.navigate(route) {
+                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
                 launchSingleTop = true
                 restoreState = true
             }
         }
 
-        Scaffold(
-            bottomBar = {
-                if (showTopLevelChrome && !useNavigationRail) {
-                    NavigationBar {
-                        TopLevelDestination.entries.forEach { dest ->
-                            NavigationBarItem(
-                                selected = currentRoute == dest.route,
-                                onClick = { navigateTopLevel(dest) },
-                                icon = { Icon(dest.icon, contentDescription = dest.label) },
-                                label = { Text(dest.label) }
-                            )
+        val contentHost: @Composable (Modifier) -> Unit = { mod ->
+            NavHost(
+                navController = navController,
+                startDestination = startDest,
+                modifier = mod
+            ) {
+                composable(BeyondRoutes.ONBOARDING) {
+                    OnboardingScreen(
+                        repository = repository,
+                        onFinished = {
+                            navController.navigate(TopLevelDestination.HOME.route) {
+                                popUpTo(BeyondRoutes.ONBOARDING) { inclusive = true }
+                            }
                         }
+                    )
+                }
+                composable(TopLevelDestination.HOME.route) {
+                    HomeScreen(
+                        repository = repository,
+                        onOpenDetail = { id -> navController.navigate(BeyondRoutes.detail(id)) },
+                        onOpenExplore = { navigateTopLevel(TopLevelDestination.EXPLORE.route) },
+                        onOpenStats = { navigateTopLevel(TopLevelDestination.STATISTICS.route) }
+                    )
+                }
+                composable(TopLevelDestination.EXPLORE.route) {
+                    ExploreScreen(
+                        repository = repository,
+                        onOpenDetail = { id -> navController.navigate(BeyondRoutes.detail(id)) }
+                    )
+                }
+                composable(TopLevelDestination.STATISTICS.route) {
+                    StatisticsScreen(
+                        repository = repository,
+                        onOpenDetail = { id -> navController.navigate(BeyondRoutes.detail(id)) }
+                    )
+                }
+                composable(TopLevelDestination.PROFILE.route) {
+                    LibraryScreen(
+                        repository = repository,
+                        onOpenDetail = { id -> navController.navigate(BeyondRoutes.detail(id)) },
+                        onOpenComics = { navController.navigate(BeyondRoutes.COMICS) },
+                        onOpenSettingsRoute = { route -> navController.navigate(route) }
+                    )
+                }
+                composable(
+                    route = BeyondRoutes.DETAIL,
+                    arguments = listOf(navArgument("contentId") { type = NavType.StringType })
+                ) { entry ->
+                    val contentId = entry.arguments?.getString("contentId") ?: return@composable
+                    DetailScreen(
+                        contentId = contentId,
+                        repository = repository,
+                        onBack = { navController.popBackStack() },
+                        onOpenDetail = { id -> navController.navigate(BeyondRoutes.detail(id)) }
+                    )
+                }
+                composable(BeyondRoutes.COMICS) {
+                    ComicsScreen(
+                        repository = repository,
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+                composable(BeyondRoutes.SETTINGS_APPEARANCE) {
+                    SettingsSubScreen(
+                        category = SettingsCategory.APPEARANCE,
+                        repository = repository,
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+                composable(BeyondRoutes.SETTINGS_WATCH) {
+                    SettingsSubScreen(
+                        category = SettingsCategory.WATCH,
+                        repository = repository,
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+                composable(BeyondRoutes.SETTINGS_MEDIA) {
+                    SettingsSubScreen(
+                        category = SettingsCategory.MEDIA,
+                        repository = repository,
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+                composable(BeyondRoutes.SETTINGS_ACCOUNT) {
+                    SettingsSubScreen(
+                        category = SettingsCategory.ACCOUNT,
+                        repository = repository,
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+                composable(BeyondRoutes.SETTINGS_DATA) {
+                    SettingsSubScreen(
+                        category = SettingsCategory.DATA,
+                        repository = repository,
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+                composable(BeyondRoutes.SETTINGS_ABOUT) {
+                    SettingsSubScreen(
+                        category = SettingsCategory.ABOUT,
+                        repository = repository,
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+            }
+        }
+
+        if (useRail && showChrome) {
+            Row(modifier = Modifier.fillMaxSize()) {
+                NavigationRail(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+                    TopLevelDestination.entries.forEach { dest ->
+                        val selected = currentDestination?.hierarchy?.any { it.route == dest.route } == true
+                        NavigationRailItem(
+                            selected = selected,
+                            onClick = { navigateTopLevel(dest.route) },
+                            icon = { Icon(dest.icon, contentDescription = dest.label) },
+                            label = { Text(dest.label) }
+                        )
+                    }
+                }
+                contentHost(Modifier.weight(1f))
+            }
+        } else {
+            Scaffold(
+                containerColor = MaterialTheme.colorScheme.background
+            ) { innerPadding ->
+                Box(modifier = Modifier.fillMaxSize()) {
+                    contentHost(Modifier.fillMaxSize().padding(top = innerPadding.calculateTopPadding()))
+
+                    if (showChrome) {
+                        FloatingBottomPillNav(
+                            currentRoute = currentDestination?.route,
+                            onSelect = ::navigateTopLevel,
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .navigationBarsPadding()
+                                .padding(horizontal = 20.dp, vertical = 14.dp)
+                        )
                     }
                 }
             }
-        ) { innerPadding ->
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-            ) {
-                if (showTopLevelChrome && useNavigationRail) {
-                    NavigationRail {
-                        TopLevelDestination.entries.forEach { dest ->
-                            NavigationRailItem(
-                                selected = currentRoute == dest.route,
-                                onClick = { navigateTopLevel(dest) },
-                                icon = { Icon(dest.icon, contentDescription = dest.label) },
-                                label = { Text(dest.label) }
-                            )
-                        }
-                    }
-                }
+        }
+    }
+}
 
-                Box(modifier = Modifier.weight(1f).fillMaxSize()) {
-                    NavHost(
-                        navController = navController,
-                        startDestination = startDestination
+@Composable
+private fun FloatingBottomPillNav(
+    currentRoute: String?,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier,
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.96f),
+        tonalElevation = 8.dp,
+        shadowElevation = 14.dp,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TopLevelDestination.entries.forEach { dest ->
+                val selected = currentRoute == dest.route
+                val pillColor by animateColorAsState(
+                    targetValue = if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                    animationSpec = tween(220),
+                    label = "pillBg"
+                )
+                val contentColor by animateColorAsState(
+                    targetValue = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                    animationSpec = tween(220),
+                    label = "pillFg"
+                )
+
+                Surface(
+                    shape = CircleShape,
+                    color = pillColor,
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null
+                        ) { onSelect(dest.route) }
+                ) {
+                    Row(
+                        modifier = Modifier.padding(
+                            horizontal = if (selected) 16.dp else 14.dp,
+                            vertical = 10.dp
+                        ),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        composable(BeyondRoutes.ONBOARDING) {
-                            OnboardingScreen(
-                                repository = repository,
-                                onFinished = {
-                                    navController.navigate(TopLevelDestination.HOME.route) {
-                                        popUpTo(BeyondRoutes.ONBOARDING) { inclusive = true }
-                                    }
-                                }
-                            )
-                        }
-                        composable(TopLevelDestination.HOME.route) {
-                            HomeScreen(
-                                repository = repository,
-                                onOpenDetail = { navController.navigate(BeyondRoutes.detail(it)) },
-                                onOpenExplore = { navigateTopLevel(TopLevelDestination.EXPLORE) },
-                                onOpenWatchPath = { navigateTopLevel(TopLevelDestination.WATCH_PATH) },
-                                onOpenSettings = { navController.navigate(BeyondRoutes.SETTINGS) }
-                            )
-                        }
-                        composable(TopLevelDestination.EXPLORE.route) {
-                            ExploreScreen(
-                                repository = repository,
-                                windowWidthSizeClass = windowSizeClass.widthSizeClass,
-                                onOpenDetail = { navController.navigate(BeyondRoutes.detail(it)) }
-                            )
-                        }
-                        composable(TopLevelDestination.WATCH_PATH.route) {
-                            WatchPathScreen(
-                                repository = repository,
-                                onOpenDetail = { navController.navigate(BeyondRoutes.detail(it)) }
-                            )
-                        }
-                        composable(TopLevelDestination.STATISTICS.route) {
-                            StatisticsScreen(
-                                repository = repository,
-                                onOpenDetail = { navController.navigate(BeyondRoutes.detail(it)) }
-                            )
-                        }
-                        composable(TopLevelDestination.LIBRARY.route) {
-                            LibraryScreen(
-                                repository = repository,
-                                onOpenDetail = { navController.navigate(BeyondRoutes.detail(it)) },
-                                onOpenComics = { navController.navigate(BeyondRoutes.COMICS) },
-                                onOpenSettings = { navController.navigate(BeyondRoutes.SETTINGS) }
-                            )
-                        }
-                        composable(
-                            route = BeyondRoutes.DETAIL,
-                            arguments = listOf(navArgument("contentId") { type = NavType.StringType })
-                        ) { entry ->
-                            val contentId = entry.arguments?.getString("contentId") ?: return@composable
-                            DetailScreen(
-                                contentId = contentId,
-                                repository = repository,
-                                onBack = { navController.popBackStack() },
-                                onOpenRelated = { nextId -> navController.navigate(BeyondRoutes.detail(nextId)) }
-                            )
-                        }
-                        composable(BeyondRoutes.COMICS) {
-                            ComicsScreen(
-                                repository = repository,
-                                onBack = { navController.popBackStack() }
-                            )
-                        }
-                        composable(BeyondRoutes.SETTINGS) {
-                            SettingsScreen(
-                                repository = repository,
-                                onBack = { navController.popBackStack() }
+                        Icon(
+                            imageVector = dest.icon,
+                            contentDescription = dest.label,
+                            tint = contentColor,
+                            modifier = Modifier.size(21.dp)
+                        )
+                        if (selected) {
+                            Text(
+                                text = dest.label,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = contentColor,
+                                maxLines = 1
                             )
                         }
                     }

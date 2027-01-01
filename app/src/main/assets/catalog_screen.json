@@ -264,17 +264,17 @@
       "backgroundColorHex": "#180A0D"
     },
     "trailer": {
-      "youtubeVideoId": null,
-      "videoUrl": null,
-      "videoTitle": null,
-      "publishingChannel": null,
-      "channelVerified": false,
-      "verificationStatus": "UNVERIFIED"
+      "youtubeVideoId": "t06RUxPbp_c",
+      "videoUrl": "https://www.youtube.com/watch?v=t06RUxPbp_c",
+      "videoTitle": "SPIDER-MAN [2002] \u2013 Official Trailer (HD)",
+      "publishingChannel": "Sony Pictures Entertainment",
+      "channelVerified": true,
+      "verificationStatus": "VERIFIED_OFFICIAL"
     },
     "verification": {
       "metadataSourceUrl": "https://en.wikipedia.org/wiki/Spider-Man_(2002_film)",
       "posterSourceUrl": "https://www.themoviedb.org/movie/557",
-      "trailerSourceUrl": null,
+      "trailerSourceUrl": "https://www.youtube.com/watch?v=t06RUxPbp_c",
       "relevanceEvidenceUrl": "https://en.wikipedia.org/wiki/Spider-Man_(2002_film)",
       "lastVerifiedDate": "2027-01-01",
       "status": "VERIFIED"
@@ -814,17 +814,17 @@
       "backgroundColorHex": "#160F09"
     },
     "trailer": {
-      "youtubeVideoId": null,
-      "videoUrl": null,
-      "videoTitle": null,
-      "publishingChannel": null,
-      "channelVerified": false,
-      "verificationStatus": "UNVERIFIED"
+      "youtubeVideoId": "Div0iP65aZo",
+      "videoUrl": "https://www.youtube.com/watch?v=Div0iP65aZo",
+      "videoTitle": "Logan | Official Trailer [HD]",
+      "publishingChannel": "20th Century Studios",
+      "channelVerified": true,
+      "verificationStatus": "VERIFIED_OFFICIAL"
     },
     "verification": {
       "metadataSourceUrl": "https://en.wikipedia.org/wiki/Logan_(film)",
       "posterSourceUrl": "https://www.themoviedb.org/movie/263115",
-      "trailerSourceUrl": null,
+      "trailerSourceUrl": "https://www.youtube.com/watch?v=Div0iP65aZo",
       "relevanceEvidenceUrl": "https://en.wikipedia.org/wiki/Logan_(film)",
       "lastVerifiedDate": "2027-01-01",
       "status": "VERIFIED"
@@ -3519,17 +3519,17 @@
       "backgroundColorHex": "#0B0D1D"
     },
     "trailer": {
-      "youtubeVideoId": null,
-      "videoUrl": null,
-      "videoTitle": null,
-      "publishingChannel": null,
-      "channelVerified": false,
-      "verificationStatus": "UNVERIFIED"
+      "youtubeVideoId": "uwmDH12MAA4",
+      "videoUrl": "https://www.youtube.com/watch?v=uwmDH12MAA4",
+      "videoTitle": "The Marvels | Final Trailer",
+      "publishingChannel": "Marvel Entertainment",
+      "channelVerified": true,
+      "verificationStatus": "VERIFIED_OFFICIAL"
     },
     "verification": {
       "metadataSourceUrl": "https://www.marvel.com/movies/the-marvels",
       "posterSourceUrl": "https://www.themoviedb.org/movie/609681",
-      "trailerSourceUrl": null,
+      "trailerSourceUrl": "https://www.youtube.com/watch?v=uwmDH12MAA4",
       "relevanceEvidenceUrl": "https://www.marvel.com/movies/the-marvels",
       "lastVerifiedDate": "2027-01-01",
       "status": "VERIFIED"
@@ -5513,17 +5513,17 @@
       "backgroundColorHex": "#141008"
     },
     "trailer": {
-      "youtubeVideoId": null,
-      "videoUrl": null,
-      "videoTitle": null,
-      "publishingChannel": null,
-      "channelVerified": false,
-      "verificationStatus": "UNVERIFIED"
+      "youtubeVideoId": "pv3Ss8o9gGQ",
+      "videoUrl": "https://www.youtube.com/watch?v=pv3Ss8o9gGQ",
+      "videoTitle": "Marvel Animation's X-Men '97 | Official Trailer | Disney+",
+      "publishingChannel": "Marvel Entertainment",
+      "channelVerified": true,
+      "verificationStatus": "VERIFIED_OFFICIAL"
     },
     "verification": {
       "metadataSourceUrl": "https://www.marvel.com/tv-shows/x-men-97/1",
       "posterSourceUrl": "https://www.themoviedb.org/tv/138502",
-      "trailerSourceUrl": null,
+      "trailerSourceUrl": "https://www.youtube.com/watch?v=pv3Ss8o9gGQ",
       "relevanceEvidenceUrl": "https://www.marvel.com/tv-shows/x-men-97/1",
       "lastVerifiedDate": "2027-01-01",
       "status": "VERIFIED"

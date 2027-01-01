@@ -5,7 +5,6 @@ import kotlinx.serialization.Serializable
 @Serializable
 enum class WatchStatus(val displayName: String) {
     NOT_STARTED("Not Started"),
-    PLANNED("Planned"),
     IN_PROGRESS("In Progress"),
     PAUSED("Paused"),
     WATCHED("Watched"),
@@ -21,29 +20,29 @@ enum class WatchPathType(val displayName: String, val subtitle: String) {
 
 @Serializable
 enum class WatchSortMode(val displayName: String) {
-    RECOMMENDED("Recommended Secret Wars Order"),
-    RELEASE_DATE("Original Release Order"),
-    CHRONOLOGICAL("In-Universe Chronological"),
+    RECOMMENDED("Recommended Order"),
+    RELEASE_DATE("Release Order"),
+    CHRONOLOGICAL("Chronological"),
     MCU_PHASE("MCU Phases"),
-    UNIVERSE("Universe / Franchise"),
+    UNIVERSE("Universe"),
     IMPORTANCE("Relevance Tier"),
-    USER_PROGRESS("User Progress")
+    USER_PROGRESS("Progress")
 }
 
 @Serializable
 enum class BrowseLayoutMode(val displayName: String) {
-    POSTER_GRID("Poster Grid"),
-    COMPACT_LIST("Compact List"),
+    POSTER_GRID("Grid"),
+    COMPACT_LIST("List"),
     PHASE_GROUPED("By Phase"),
     UNIVERSE_GROUPED("By Universe"),
-    RECOMMENDED_PATH("Watch Path")
+    RECOMMENDED_PATH("Watch Order")
 }
 
 @Serializable
 enum class ThemeMode(val displayName: String) {
-    DARK("Dark (Default)"),
+    DARK("Dark"),
     LIGHT("Light"),
-    SYSTEM("Follow System")
+    SYSTEM("System")
 }
 
 @Serializable
@@ -74,7 +73,7 @@ data class ViewingHistoryEntry(
     val id: String,
     val contentId: String,
     val episodeId: String? = null,
-    val eventType: String, // "COMPLETED", "REWATCH_STARTED", "REWATCH_COMPLETED", "EPISODE_WATCHED"
+    val eventType: String,
     val timestampMillis: Long
 )
 
@@ -94,6 +93,13 @@ data class UserPreferences(
     val useDynamicColor: Boolean = false,
     val reducedMotionOverride: Boolean = false,
     val spoilerShieldEnabled: Boolean = true,
+    val showUnreleasedTitles: Boolean = true,
+    val autoAdvanceEpisode: Boolean = true,
+    val comfortDensity: Boolean = true,
+    val highContrastBorders: Boolean = false,
+    val defaultExploreLayout: BrowseLayoutMode = BrowseLayoutMode.POSTER_GRID,
+    val localDisplayName: String = "",
+    val userTmdbApiKey: String = "",
     val updatedAtMillis: Long = 0L
 )
 
@@ -107,7 +113,7 @@ data class PaletteColors(
 
 @Serializable
 data class BeyondExportPayload(
-    val schemaVersion: Int = 1,
+    val schemaVersion: Int = 2,
     val exportedAtMillis: Long,
     val preferences: UserPreferences,
     val progress: List<UserProgress>,

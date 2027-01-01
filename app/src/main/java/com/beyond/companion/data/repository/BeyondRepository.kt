@@ -25,6 +25,7 @@ import com.beyond.companion.domain.model.ContentItem
 import com.beyond.companion.domain.model.EpisodeProgress
 import com.beyond.companion.domain.model.PaletteColors
 import com.beyond.companion.domain.model.PosterAvailabilityStatus
+import com.beyond.companion.domain.model.TrailerVerificationStatus
 import com.beyond.companion.domain.model.UserPreferences
 import com.beyond.companion.domain.model.UserProgress
 import com.beyond.companion.domain.model.ViewingHistoryEntry
@@ -82,25 +83,95 @@ class BeyondRepository(
     val syncStatus: StateFlow<SyncStatus> = syncManager.syncStatus
     val lastSyncedMillis: StateFlow<Long?> = syncManager.lastSyncedMillis
 
+    private val _tmdbEnrichedCount = MutableStateFlow(0)
+    val tmdbEnrichedCount: StateFlow<Int> = _tmdbEnrichedCount.asStateFlow()
+
+    private val _isEnrichingTmdb = MutableStateFlow(false)
+    val isEnrichingTmdb: StateFlow<Boolean> = _isEnrichingTmdb.asStateFlow()
+
+    init {
+        scope.launch {
+            val prefs = database.userPreferencesDao().getOnce()?.toDomain() ?: UserPreferences()
+            if (tmdbClient.effectiveApiKey(prefs.userTmdbApiKey).isNotBlank()) {
+                enrichAllCatalogFromTmdb(prefs.userTmdbApiKey)
+            }
+        }
+    }
+
     suspend fun enrichItemFromTmdbIfNeeded(contentId: String) {
-        if (!tmdbClient.isConfigured) return
+        val prefs = database.userPreferencesDao().getOnce()?.toDomain() ?: UserPreferences()
+        val key = tmdbClient.effectiveApiKey(prefs.userTmdbApiKey)
+        if (key.isBlank()) return
         val current = _catalog.value.firstOrNull { it.id == contentId } ?: return
-        if (current.poster.availabilityStatus == PosterAvailabilityStatus.VERIFIED && current.poster.posterUrl != null) return
-        val enriched = tmdbClient.fetchEnrichment(current.poster.tmdbId, current.poster.tmdbMediaType) ?: return
+        if (current.poster.posterUrl != null && current.trailer.youtubeVideoId != null) return
+        val enriched = tmdbClient.fetchEnrichment(current.poster.tmdbId, current.poster.tmdbMediaType, key) ?: return
+        applyTmdbEnrichment(contentId, enriched)
+    }
+
+    suspend fun enrichAllCatalogFromTmdb(userKeyOverride: String? = null): Int {
+        val prefs = database.userPreferencesDao().getOnce()?.toDomain() ?: UserPreferences()
+        val key = tmdbClient.effectiveApiKey(userKeyOverride ?: prefs.userTmdbApiKey)
+        if (key.isBlank()) return 0
+        if (_isEnrichingTmdb.value) return _tmdbEnrichedCount.value
+        _isEnrichingTmdb.value = true
+        var count = 0
+        try {
+            val snapshot = _catalog.value
+            for (item in snapshot) {
+                if (item.poster.posterUrl != null && item.trailer.youtubeVideoId != null) {
+                    count++
+                    continue
+                }
+                val enriched = tmdbClient.fetchEnrichment(item.poster.tmdbId, item.poster.tmdbMediaType, key)
+                if (enriched != null) {
+                    applyTmdbEnrichment(item.id, enriched)
+                    count++
+                    _tmdbEnrichedCount.value = count
+                }
+            }
+        } finally {
+            _isEnrichingTmdb.value = false
+        }
+        return count
+    }
+
+    private fun applyTmdbEnrichment(
+        contentId: String,
+        enriched: com.beyond.companion.data.remote.VerifiedTmdbEnrichment
+    ) {
         _catalog.value = _catalog.value.map { item ->
             if (item.id == contentId) {
+                val nextTrailer = if (item.trailer.youtubeVideoId == null && enriched.youtubeTrailerId != null) {
+                    item.trailer.copy(
+                        youtubeVideoId = enriched.youtubeTrailerId,
+                        videoUrl = "https://www.youtube.com/watch?v=${enriched.youtubeTrailerId}",
+                        videoTitle = enriched.trailerTitle ?: "${item.title} Official Trailer",
+                        publishingChannel = "Official (TMDB Verified)",
+                        channelVerified = true,
+                        verificationStatus = TrailerVerificationStatus.VERIFIED_OFFICIAL
+                    )
+                } else item.trailer
+
                 item.copy(
                     poster = item.poster.copy(
-                        posterUrl = enriched.posterUrl,
-                        availabilityStatus = if (enriched.posterUrl != null) PosterAvailabilityStatus.VERIFIED else PosterAvailabilityStatus.UNAVAILABLE
+                        posterUrl = enriched.posterUrl ?: item.poster.posterUrl,
+                        availabilityStatus = if (enriched.posterUrl != null) PosterAvailabilityStatus.VERIFIED else item.poster.availabilityStatus
                     ),
                     ratings = item.ratings.copy(
                         tmdbRating = enriched.rating ?: item.ratings.tmdbRating,
                         tmdbVoteCount = enriched.voteCount ?: item.ratings.tmdbVoteCount
-                    )
+                    ),
+                    trailer = nextTrailer
                 )
             } else item
         }
+    }
+
+    suspend fun resetProgressOnly() {
+        database.userProgressDao().clearAll()
+        database.episodeProgressDao().clearAll()
+        database.viewingHistoryDao().clearAll()
+        database.comicProgressDao().clearAll()
     }
 
     suspend fun setWatchStatus(contentId: String, newStatus: WatchStatus) {

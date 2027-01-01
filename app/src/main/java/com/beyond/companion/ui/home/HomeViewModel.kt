@@ -3,17 +3,16 @@ package com.beyond.companion.ui.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.beyond.companion.data.remote.SyncStatus
 import com.beyond.companion.data.repository.BeyondRepository
 import com.beyond.companion.domain.engine.AnalyticsEngine
 import com.beyond.companion.domain.engine.ProgressCalculator
 import com.beyond.companion.domain.engine.WatchPathEngine
 import com.beyond.companion.domain.engine.WatchPathEntry
+import com.beyond.companion.domain.model.AnalyticsSummary
 import com.beyond.companion.domain.model.ContentItem
-import com.beyond.companion.domain.model.PathProgressSummary
-import com.beyond.companion.domain.model.RelevanceTier
 import com.beyond.companion.domain.model.Universe
-import com.beyond.companion.domain.model.WatchPathType
+import com.beyond.companion.domain.model.UserPreferences
+import com.beyond.companion.domain.model.UserProgress
 import com.beyond.companion.domain.model.WatchStatus
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -24,18 +23,13 @@ import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
 data class HomeUiState(
-    val userName: String? = null,
-    val syncStatus: SyncStatus = SyncStatus.LOCAL_ONLY,
+    val displayName: String? = null,
     val daysUntilSecretWars: Long = 0L,
-    val secretWarsReleaseLabel: String = "Dec 17, 2027",
-    val selectedPath: WatchPathType = WatchPathType.ESSENTIAL,
-    val essentialSummary: PathProgressSummary? = null,
-    val overallSummary: PathProgressSummary? = null,
-    val continueWatching: List<Pair<ContentItem, Float>> = emptyList(),
     val nextMission: WatchPathEntry? = null,
-    val universes: List<Pair<Universe, Int>> = emptyList(),
-    val recentlyUpdated: List<ContentItem> = emptyList(),
-    val optionalDiscoveries: List<ContentItem> = emptyList()
+    val continueWatching: List<Pair<ContentItem, Float>> = emptyList(),
+    val summary: AnalyticsSummary? = null,
+    val universeCounts: List<Pair<Universe, Int>> = emptyList(),
+    val preferredPathLabel: String = "Essential Path"
 )
 
 class HomeViewModel(private val repository: BeyondRepository) : ViewModel() {
@@ -44,25 +38,22 @@ class HomeViewModel(private val repository: BeyondRepository) : ViewModel() {
         repository.catalog,
         repository.progressMap,
         repository.episodeProgressMap,
-        repository.preferences,
-        repository.authState
-    ) { catalog, progressMap, episodeMap, prefs, auth ->
-        val analytics = AnalyticsEngine.compute(
-            catalog = catalog,
-            selectedPath = prefs.preferredWatchPath,
-            progressMap = progressMap,
-            episodeMap = episodeMap,
-            history = emptyList()
-        )
+        repository.viewingHistory,
+        repository.preferences
+    ) { catalog, progressMap, episodeMap, history, prefs ->
+        buildState(catalog, progressMap, episodeMap, history, prefs)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
-        val continueWatching = catalog.mapNotNull { item ->
-            val p = progressMap[item.id]
-            val frac = ProgressCalculator.calculateItemCompletionFraction(item, p, episodeMap)
-            val done = ProgressCalculator.isEffectivelyCompleted(item, p, episodeMap)
-            if (!done && (frac > 0f || p?.status == WatchStatus.IN_PROGRESS || p?.status == WatchStatus.REWATCHING)) {
-                item to frac
-            } else null
-        }.take(6)
+    private fun buildState(
+        catalog: List<ContentItem>,
+        progressMap: Map<String, UserProgress>,
+        episodeMap: Map<String, com.beyond.companion.domain.model.EpisodeProgress>,
+        history: List<com.beyond.companion.domain.model.ViewingHistoryEntry>,
+        prefs: UserPreferences
+    ): HomeUiState {
+        val targetDate = runCatching { LocalDate.parse(repository.catalogMetadata.targetEventReleaseDate) }
+            .getOrDefault(LocalDate.of(2027, 12, 17))
+        val daysLeft = ChronoUnit.DAYS.between(LocalDate.now(), targetDate).coerceAtLeast(0L)
 
         val nextMission = WatchPathEngine.nextRecommendedMission(
             catalog = catalog,
@@ -71,42 +62,39 @@ class HomeViewModel(private val repository: BeyondRepository) : ViewModel() {
             episodeMap = episodeMap
         )
 
-        val universes = Universe.entries.mapNotNull { u ->
-            val count = catalog.count { it.universe == u }
-            if (count > 0) u to count else null
-        }
-
-        val catalogById = catalog.associateBy { it.id }
-        val recent = progressMap.values
-            .filter { it.updatedAtMillis > 0L }
-            .sortedByDescending { it.updatedAtMillis }
-            .mapNotNull { catalogById[it.contentId] }
-            .take(5)
-
-        val optional = catalog.filter {
-            (it.relevanceTier == RelevanceTier.TIER_3_OPTIONAL_CONTEXT ||
-                it.relevanceTier == RelevanceTier.TIER_4_BONUS_COMPLETIONIST) &&
-                !ProgressCalculator.isEffectivelyCompleted(it, progressMap[it.id], episodeMap)
+        val continueWatching = catalog.mapNotNull { item ->
+            val p = progressMap[item.id]
+            val frac = ProgressCalculator.calculateItemCompletionFraction(item, p, episodeMap)
+            val isInProgress = (p?.status == WatchStatus.IN_PROGRESS) || (frac > 0f && frac < 1f)
+            if (isInProgress) item to frac else null
         }.take(6)
 
-        val releaseDate = runCatching { LocalDate.parse(repository.catalogMetadata.targetEventReleaseDate) }
-            .getOrDefault(LocalDate.of(2027, 12, 17))
-        val daysLeft = ChronoUnit.DAYS.between(LocalDate.now(), releaseDate).coerceAtLeast(0L)
-
-        HomeUiState(
-            userName = auth.displayName,
-            syncStatus = repository.syncStatus.value,
-            daysUntilSecretWars = daysLeft,
-            selectedPath = prefs.preferredWatchPath,
-            essentialSummary = analytics.essentialPathSummary,
-            overallSummary = analytics.catalogueWideSummary,
-            continueWatching = continueWatching,
-            nextMission = nextMission,
-            universes = universes,
-            recentlyUpdated = recent,
-            optionalDiscoveries = optional
+        val summary = AnalyticsEngine.compute(
+            catalog = catalog,
+            progressMap = progressMap,
+            episodeMap = episodeMap,
+            history = history,
+            selectedPath = prefs.preferredWatchPath
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HomeUiState())
+
+        val universeCounts = Universe.entries
+            .map { u -> u to catalog.count { it.universe == u } }
+            .filter { it.second > 0 }
+
+        val authName = repository.authState.value.displayName
+        val greetingName = authName?.takeIf { it.isNotBlank() }
+            ?: prefs.localDisplayName.takeIf { it.isNotBlank() }
+
+        return HomeUiState(
+            displayName = greetingName,
+            daysUntilSecretWars = daysLeft,
+            nextMission = nextMission,
+            continueWatching = continueWatching,
+            summary = summary,
+            universeCounts = universeCounts,
+            preferredPathLabel = prefs.preferredWatchPath.displayName
+        )
+    }
 
     fun quickMarkWatched(contentId: String) {
         viewModelScope.launch {
