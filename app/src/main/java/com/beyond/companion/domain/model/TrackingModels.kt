@@ -13,19 +13,19 @@ enum class WatchStatus(val displayName: String) {
 
 @Serializable
 enum class WatchPathType(val displayName: String, val subtitle: String) {
-    ESSENTIAL("Essential Path", "Direct narrative & core returning characters"),
-    EXPANDED("Expanded Multiverse", "Essential + strongly recommended context"),
-    COMPLETIONIST("Completionist Path", "Full MCU, legacy films & animated multiverse")
+    ESSENTIAL("Essential", "Core story & returning characters"),
+    EXPANDED("Expanded", "Essential + strongly recommended context"),
+    COMPLETIONIST("Completionist", "Every MCU, legacy & animated tie-in")
 }
 
 @Serializable
 enum class WatchSortMode(val displayName: String) {
-    RECOMMENDED("Recommended Order"),
-    RELEASE_DATE("Release Order"),
+    RECOMMENDED("Recommended"),
+    IMPORTANCE("Importance"),
+    MCU_PHASE("Era / Phase"),
+    RELEASE_DATE("Release Date"),
     CHRONOLOGICAL("Chronological"),
-    MCU_PHASE("MCU Phases"),
     UNIVERSE("Universe"),
-    IMPORTANCE("Relevance Tier"),
     USER_PROGRESS("Progress")
 }
 
@@ -40,9 +40,10 @@ enum class BrowseLayoutMode(val displayName: String) {
 
 @Serializable
 enum class ThemeMode(val displayName: String) {
+    SYSTEM("System"),
     DARK("Dark"),
-    LIGHT("Light"),
-    SYSTEM("System")
+    AMOLED("Pitch Black"),
+    LIGHT("Light")
 }
 
 @Serializable
@@ -89,7 +90,8 @@ data class ComicProgress(
 data class UserPreferences(
     val onboardingCompleted: Boolean = false,
     val preferredWatchPath: WatchPathType = WatchPathType.ESSENTIAL,
-    val themeMode: ThemeMode = ThemeMode.DARK,
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val amoledBlack: Boolean = true,
     val useDynamicColor: Boolean = false,
     val reducedMotionOverride: Boolean = false,
     val spoilerShieldEnabled: Boolean = true,
@@ -97,7 +99,7 @@ data class UserPreferences(
     val autoAdvanceEpisode: Boolean = true,
     val comfortDensity: Boolean = true,
     val highContrastBorders: Boolean = false,
-    val defaultExploreLayout: BrowseLayoutMode = BrowseLayoutMode.POSTER_GRID,
+    val defaultExploreLayout: BrowseLayoutMode = BrowseLayoutMode.COMPACT_LIST,
     val localDisplayName: String = "",
     val userTmdbApiKey: String = "",
     val updatedAtMillis: Long = 0L
@@ -113,7 +115,7 @@ data class PaletteColors(
 
 @Serializable
 data class BeyondExportPayload(
-    val schemaVersion: Int = 2,
+    val schemaVersion: Int = 3,
     val exportedAtMillis: Long,
     val preferences: UserPreferences,
     val progress: List<UserProgress>,

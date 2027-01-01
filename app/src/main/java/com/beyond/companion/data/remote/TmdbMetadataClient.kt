@@ -25,11 +25,31 @@ data class TmdbVideosBlock(
 )
 
 @Serializable
+data class TmdbCastRaw(
+    val name: String = "",
+    val character: String = "",
+    @SerialName("profile_path") val profilePath: String? = null,
+    val order: Int = 999
+)
+
+@Serializable
+data class TmdbCreditsBlock(
+    val cast: List<TmdbCastRaw> = emptyList()
+)
+
+@Serializable
 data class TmdbDetailsResponse(
     @SerialName("poster_path") val posterPath: String? = null,
     @SerialName("vote_average") val voteAverage: Double? = null,
     @SerialName("vote_count") val voteCount: Int? = null,
-    val videos: TmdbVideosBlock? = null
+    val videos: TmdbVideosBlock? = null,
+    val credits: TmdbCreditsBlock? = null
+)
+
+data class TmdbCastMember(
+    val characterName: String,
+    val actorName: String,
+    val profileUrl: String?
 )
 
 data class VerifiedTmdbEnrichment(
@@ -37,13 +57,10 @@ data class VerifiedTmdbEnrichment(
     val rating: Double?,
     val voteCount: Int?,
     val youtubeTrailerId: String?,
-    val trailerTitle: String?
+    val trailerTitle: String?,
+    val cast: List<TmdbCastMember> = emptyList()
 )
 
-/**
- * Fetches verified official poster URLs, community ratings, and official YouTube trailers
- * from TMDB v3 API using either BuildConfig.TMDB_API_KEY or a user-supplied key in Settings.
- */
 class TmdbMetadataClient {
 
     private val client = OkHttpClient.Builder()
@@ -64,7 +81,7 @@ class TmdbMetadataClient {
         val apiKey = effectiveApiKey(userOverrideKey)
         if (apiKey.isBlank() || tmdbId <= 0) return null
         val typeSegment = if (mediaType == "tv") "tv" else "movie"
-        val url = "https://api.themoviedb.org/3/$typeSegment/$tmdbId?api_key=$apiKey&append_to_response=videos"
+        val url = "https://api.themoviedb.org/3/$typeSegment/$tmdbId?api_key=$apiKey&append_to_response=videos,credits"
 
         return withContext(Dispatchers.IO) {
             runCatching {
@@ -81,12 +98,24 @@ class TmdbMetadataClient {
                     } ?: videos.firstOrNull {
                         it.site.equals("YouTube", true) && it.type.equals("Teaser", true) && it.official && it.key.length == 11
                     }
+                    val cast = parsed.credits?.cast.orEmpty()
+                        .sortedBy { it.order }
+                        .filter { it.name.isNotBlank() }
+                        .take(10)
+                        .map { raw ->
+                            TmdbCastMember(
+                                characterName = raw.character.ifBlank { raw.name },
+                                actorName = raw.name,
+                                profileUrl = raw.profilePath?.let { "https://image.tmdb.org/t/p/w185$it" }
+                            )
+                        }
                     VerifiedTmdbEnrichment(
                         posterUrl = parsed.posterPath?.let { "https://image.tmdb.org/t/p/w500$it" },
                         rating = parsed.voteAverage?.takeIf { it > 0.0 },
                         voteCount = parsed.voteCount?.takeIf { it > 0 },
                         youtubeTrailerId = bestTrailer?.key,
-                        trailerTitle = bestTrailer?.name
+                        trailerTitle = bestTrailer?.name,
+                        cast = cast
                     )
                 }
             }.getOrNull()

@@ -89,6 +89,9 @@ class BeyondRepository(
     private val _isEnrichingTmdb = MutableStateFlow(false)
     val isEnrichingTmdb: StateFlow<Boolean> = _isEnrichingTmdb.asStateFlow()
 
+    private val _castByContentId = MutableStateFlow<Map<String, List<com.beyond.companion.data.remote.TmdbCastMember>>>(emptyMap())
+    val castByContentId: StateFlow<Map<String, List<com.beyond.companion.data.remote.TmdbCastMember>>> = _castByContentId.asStateFlow()
+
     init {
         scope.launch {
             val prefs = database.userPreferencesDao().getOnce()?.toDomain() ?: UserPreferences()
@@ -103,7 +106,7 @@ class BeyondRepository(
         val key = tmdbClient.effectiveApiKey(prefs.userTmdbApiKey)
         if (key.isBlank()) return
         val current = _catalog.value.firstOrNull { it.id == contentId } ?: return
-        if (current.poster.posterUrl != null && current.trailer.youtubeVideoId != null) return
+        if (current.poster.posterUrl != null && current.trailer.youtubeVideoId != null && _castByContentId.value[contentId]?.isNotEmpty() == true) return
         val enriched = tmdbClient.fetchEnrichment(current.poster.tmdbId, current.poster.tmdbMediaType, key) ?: return
         applyTmdbEnrichment(contentId, enriched)
     }
@@ -139,6 +142,9 @@ class BeyondRepository(
         contentId: String,
         enriched: com.beyond.companion.data.remote.VerifiedTmdbEnrichment
     ) {
+        if (enriched.cast.isNotEmpty()) {
+            _castByContentId.value = _castByContentId.value + (contentId to enriched.cast)
+        }
         _catalog.value = _catalog.value.map { item ->
             if (item.id == contentId) {
                 val nextTrailer = if (item.trailer.youtubeVideoId == null && enriched.youtubeTrailerId != null) {

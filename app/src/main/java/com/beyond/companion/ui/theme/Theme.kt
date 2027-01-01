@@ -20,6 +20,37 @@ import com.beyond.companion.domain.model.ThemeMode
 val LocalReducedMotion = staticCompositionLocalOf { false }
 val LocalComfortDensity = staticCompositionLocalOf { true }
 val LocalHighContrastBorders = staticCompositionLocalOf { false }
+val LocalIsAmoled = staticCompositionLocalOf { true }
+
+private val BeyondAmoledColorScheme = darkColorScheme(
+    primary = Color(0xFFC4B5FD),
+    onPrimary = Color(0xFF1A0D3E),
+    primaryContainer = Color(0xFF2E1C66),
+    onPrimaryContainer = Color(0xFFEDE9FE),
+    secondary = Color(0xFF67E8F9),
+    onSecondary = Color(0xFF042F3D),
+    secondaryContainer = Color(0xFF0E3442),
+    onSecondaryContainer = Color(0xFFCFFAFE),
+    tertiary = Color(0xFFF472B6),
+    onTertiary = Color(0xFF4A072B),
+    tertiaryContainer = Color(0xFF4F1336),
+    onTertiaryContainer = Color(0xFFFCE7F3),
+    background = Color(0xFF000000),
+    onBackground = Color(0xFFF5F6FA),
+    surface = Color(0xFF000000),
+    onSurface = Color(0xFFF5F6FA),
+    surfaceVariant = Color(0xFF11121A),
+    onSurfaceVariant = Color(0xFFA7ADC4),
+    surfaceContainerLowest = Color(0xFF000000),
+    surfaceContainerLow = Color(0xFF0B0C12),
+    surfaceContainer = Color(0xFF10121B),
+    surfaceContainerHigh = Color(0xFF171A26),
+    surfaceContainerHighest = Color(0xFF202436),
+    outline = Color(0xFF33384F),
+    outlineVariant = Color(0xFF1E2232),
+    error = Color(0xFFFCA5A5),
+    onError = Color(0xFF450A0A)
+)
 
 private val BeyondDarkColorScheme = darkColorScheme(
     primary = Color(0xFFC4B5FD),
@@ -34,17 +65,17 @@ private val BeyondDarkColorScheme = darkColorScheme(
     onTertiary = Color(0xFF4A0E2E),
     tertiaryContainer = Color(0xFF5B1B3E),
     onTertiaryContainer = Color(0xFFFCE7F3),
-    background = Color(0xFF0B0C12),
+    background = Color(0xFF0A0B11),
     onBackground = Color(0xFFF2F3F8),
-    surface = Color(0xFF0B0C12),
+    surface = Color(0xFF0A0B11),
     onSurface = Color(0xFFF2F3F8),
-    surfaceVariant = Color(0xFF1B1E2E),
+    surfaceVariant = Color(0xFF1A1D2C),
     onSurfaceVariant = Color(0xFFB4B9CE),
-    surfaceContainerLowest = Color(0xFF07080D),
-    surfaceContainerLow = Color(0xFF11131D),
-    surfaceContainer = Color(0xFF151825),
-    surfaceContainerHigh = Color(0xFF1C2031),
-    surfaceContainerHighest = Color(0xFF252A3F),
+    surfaceContainerLowest = Color(0xFF06070B),
+    surfaceContainerLow = Color(0xFF11131E),
+    surfaceContainer = Color(0xFF161927),
+    surfaceContainerHigh = Color(0xFF1E2234),
+    surfaceContainerHighest = Color(0xFF272C42),
     outline = Color(0xFF3D435C),
     outlineVariant = Color(0xFF262B3E),
     error = Color(0xFFFCA5A5),
@@ -87,7 +118,8 @@ val BeyondShapes = Shapes(
 
 @Composable
 fun BeyondTheme(
-    themeMode: ThemeMode = ThemeMode.DARK,
+    themeMode: ThemeMode = ThemeMode.SYSTEM,
+    amoledBlack: Boolean = true,
     useDynamicColor: Boolean = false,
     reducedMotion: Boolean = false,
     comfortDensity: Boolean = true,
@@ -96,27 +128,44 @@ fun BeyondTheme(
 ) {
     val systemDark = isSystemInDarkTheme()
     val darkTheme = when (themeMode) {
-        ThemeMode.DARK -> true
+        ThemeMode.DARK, ThemeMode.AMOLED -> true
         ThemeMode.LIGHT -> false
         ThemeMode.SYSTEM -> systemDark
     }
+    val usePitchBlack = darkTheme && (themeMode == ThemeMode.AMOLED || amoledBlack)
 
     val context = LocalContext.current
-    val colorScheme = when {
+    val baseScheme = when {
         useDynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
+        usePitchBlack -> BeyondAmoledColorScheme
         darkTheme -> BeyondDarkColorScheme
         else -> BeyondLightColorScheme
+    }
+
+    // Preserve system dynamic accents while forcing true pitch-black AMOLED canvas when enabled
+    val finalScheme = if (usePitchBlack && useDynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        baseScheme.copy(
+            background = Color(0xFF000000),
+            surface = Color(0xFF000000),
+            surfaceContainerLowest = Color(0xFF000000),
+            surfaceContainerLow = Color(0xFF0A0B10),
+            surfaceContainer = Color(0xFF10121A),
+            surfaceContainerHigh = Color(0xFF171A26)
+        )
+    } else {
+        baseScheme
     }
 
     CompositionLocalProvider(
         LocalReducedMotion provides reducedMotion,
         LocalComfortDensity provides comfortDensity,
-        LocalHighContrastBorders provides highContrastBorders
+        LocalHighContrastBorders provides highContrastBorders,
+        LocalIsAmoled provides usePitchBlack
     ) {
         MaterialTheme(
-            colorScheme = colorScheme,
+            colorScheme = finalScheme,
             typography = BeyondTypography,
             shapes = BeyondShapes,
             content = content

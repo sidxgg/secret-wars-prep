@@ -3,6 +3,7 @@ package com.beyond.companion.ui.detail
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.beyond.companion.data.remote.TmdbCastMember
 import com.beyond.companion.data.repository.BeyondRepository
 import com.beyond.companion.domain.engine.ProgressCalculator
 import com.beyond.companion.domain.engine.SeriesProgressSnapshot
@@ -27,6 +28,7 @@ data class DetailUiState(
     val history: List<ViewingHistoryEntry> = emptyList(),
     val prerequisiteItems: List<ContentItem> = emptyList(),
     val preparesForItems: List<ContentItem> = emptyList(),
+    val castMembers: List<TmdbCastMember> = emptyList(),
     val cachedPalette: PaletteColors? = null
 )
 
@@ -44,7 +46,7 @@ class DetailViewModel(
         }
     }
 
-    val uiState: StateFlow<DetailUiState> = combine(
+    private val baseFlow = combine(
         repository.catalog,
         repository.progressMap,
         repository.episodeProgressMap,
@@ -71,6 +73,10 @@ class DetailViewModel(
             preparesForItems = item?.preparesFor?.mapNotNull { byId[it] } ?: emptyList(),
             cachedPalette = palette
         )
+    }
+
+    val uiState: StateFlow<DetailUiState> = combine(baseFlow, repository.castByContentId) { base, castMap ->
+        base.copy(castMembers = castMap[contentId].orEmpty())
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), DetailUiState())
 
     fun onPaletteExtracted(palette: PaletteColors) {

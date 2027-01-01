@@ -1,13 +1,19 @@
 package com.beyond.companion.ui.navigation
 
+import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -61,6 +67,7 @@ fun BeyondApp(
 
     BeyondTheme(
         themeMode = prefs.themeMode,
+        amoledBlack = prefs.amoledBlack,
         useDynamicColor = prefs.useDynamicColor,
         reducedMotion = prefs.reducedMotionOverride,
         comfortDensity = prefs.comfortDensity,
@@ -87,7 +94,9 @@ fun BeyondApp(
             NavHost(
                 navController = navController,
                 startDestination = startDest,
-                modifier = mod
+                modifier = mod,
+                enterTransition = { fadeIn(animationSpec = tween(220)) },
+                exitTransition = { fadeOut(animationSpec = tween(180)) }
             ) {
                 composable(BeyondRoutes.ONBOARDING) {
                     OnboardingScreen(
@@ -129,7 +138,13 @@ fun BeyondApp(
                 }
                 composable(
                     route = BeyondRoutes.DETAIL,
-                    arguments = listOf(navArgument("contentId") { type = NavType.StringType })
+                    arguments = listOf(navArgument("contentId") { type = NavType.StringType }),
+                    enterTransition = {
+                        slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Start, tween(280)) + fadeIn(tween(220))
+                    },
+                    popExitTransition = {
+                        slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(240)) + fadeOut(tween(180))
+                    }
                 ) { entry ->
                     val contentId = entry.arguments?.getString("contentId") ?: return@composable
                     DetailScreen(
@@ -146,46 +161,22 @@ fun BeyondApp(
                     )
                 }
                 composable(BeyondRoutes.SETTINGS_APPEARANCE) {
-                    SettingsSubScreen(
-                        category = SettingsCategory.APPEARANCE,
-                        repository = repository,
-                        onBack = { navController.popBackStack() }
-                    )
+                    SettingsSubScreen(SettingsCategory.APPEARANCE, repository) { navController.popBackStack() }
                 }
                 composable(BeyondRoutes.SETTINGS_WATCH) {
-                    SettingsSubScreen(
-                        category = SettingsCategory.WATCH,
-                        repository = repository,
-                        onBack = { navController.popBackStack() }
-                    )
+                    SettingsSubScreen(SettingsCategory.WATCH, repository) { navController.popBackStack() }
                 }
                 composable(BeyondRoutes.SETTINGS_MEDIA) {
-                    SettingsSubScreen(
-                        category = SettingsCategory.MEDIA,
-                        repository = repository,
-                        onBack = { navController.popBackStack() }
-                    )
+                    SettingsSubScreen(SettingsCategory.MEDIA, repository) { navController.popBackStack() }
                 }
                 composable(BeyondRoutes.SETTINGS_ACCOUNT) {
-                    SettingsSubScreen(
-                        category = SettingsCategory.ACCOUNT,
-                        repository = repository,
-                        onBack = { navController.popBackStack() }
-                    )
+                    SettingsSubScreen(SettingsCategory.ACCOUNT, repository) { navController.popBackStack() }
                 }
                 composable(BeyondRoutes.SETTINGS_DATA) {
-                    SettingsSubScreen(
-                        category = SettingsCategory.DATA,
-                        repository = repository,
-                        onBack = { navController.popBackStack() }
-                    )
+                    SettingsSubScreen(SettingsCategory.DATA, repository) { navController.popBackStack() }
                 }
                 composable(BeyondRoutes.SETTINGS_ABOUT) {
-                    SettingsSubScreen(
-                        category = SettingsCategory.ABOUT,
-                        repository = repository,
-                        onBack = { navController.popBackStack() }
-                    )
+                    SettingsSubScreen(SettingsCategory.ABOUT, repository) { navController.popBackStack() }
                 }
             }
         }
@@ -207,10 +198,11 @@ fun BeyondApp(
             }
         } else {
             Scaffold(
-                containerColor = MaterialTheme.colorScheme.background
-            ) { innerPadding ->
+                containerColor = MaterialTheme.colorScheme.background,
+                contentWindowInsets = WindowInsets(0, 0, 0, 0)
+            ) { _ ->
                 Box(modifier = Modifier.fillMaxSize()) {
-                    contentHost(Modifier.fillMaxSize().padding(top = innerPadding.calculateTopPadding()))
+                    contentHost(Modifier.fillMaxSize())
 
                     if (showChrome) {
                         FloatingBottomPillNav(
@@ -237,10 +229,10 @@ private fun FloatingBottomPillNav(
     Surface(
         modifier = modifier,
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.96f),
-        tonalElevation = 8.dp,
-        shadowElevation = 14.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
+        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.94f),
+        tonalElevation = 10.dp,
+        shadowElevation = 18.dp,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.75f))
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
@@ -251,12 +243,12 @@ private fun FloatingBottomPillNav(
                 val selected = currentRoute == dest.route
                 val pillColor by animateColorAsState(
                     targetValue = if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
-                    animationSpec = tween(220),
+                    animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
                     label = "pillBg"
                 )
                 val contentColor by animateColorAsState(
                     targetValue = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                    animationSpec = tween(220),
+                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
                     label = "pillFg"
                 )
 

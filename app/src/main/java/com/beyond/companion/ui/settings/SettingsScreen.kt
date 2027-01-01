@@ -171,6 +171,12 @@ fun SettingsSubScreen(
                     item {
                         SettingsGroupCard("Visuals & Motion") {
                             SettingsToggleRow(
+                                title = "Pitch-Black AMOLED Dark Mode",
+                                subtitle = "Use true #000000 black whenever Dark or System Dark is active",
+                                checked = prefs.amoledBlack,
+                                onCheckedChange = vm::setAmoledBlack
+                            )
+                            SettingsToggleRow(
                                 title = "Material You Dynamic Colour",
                                 subtitle = "Adapt accents to your Android wallpaper",
                                 checked = prefs.useDynamicColor,
@@ -371,7 +377,8 @@ fun SettingsSubScreen(
                         item {
                             SettingsGroupCard("How to Enable Google Sign-In") {
                                 Text(
-                                    text = "1. Create a free Firebase project for package com.beyond.companion and enable Google Sign-In.\n" +
+                                    text = "App SHA-1 Fingerprint: " + vm.getAppSha1() + "\n\n" +
+                                        "1. In Firebase Console, add Android app com.beyond.companion with the SHA-1 above and enable Google Sign-In.\n" +
                                         "2. Download google-services.json, base64-encode it, and save it as GitHub Secret GOOGLE_SERVICES_JSON_BASE64.\n" +
                                         "3. Copy your Web Client ID from Firebase Auth → Google and save it as GitHub Secret GOOGLE_WEB_CLIENT_ID.\n" +
                                         "4. Re-run the GitHub Actions APK build.",

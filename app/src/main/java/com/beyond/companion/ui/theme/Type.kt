@@ -15,13 +15,13 @@ private val googleFontProvider = GoogleFont.Provider(
     certificates = R.array.com_google_android_gms_fonts_certs
 )
 
-private val outfitFont = GoogleFont("Outfit")
+private val spaceGroteskFont = GoogleFont("Space Grotesk")
 private val plusJakartaFont = GoogleFont("Plus Jakarta Sans")
 
 val BeyondDisplayFont = FontFamily(
-    Font(googleFont = outfitFont, fontProvider = googleFontProvider, weight = FontWeight.Medium),
-    Font(googleFont = outfitFont, fontProvider = googleFontProvider, weight = FontWeight.SemiBold),
-    Font(googleFont = outfitFont, fontProvider = googleFontProvider, weight = FontWeight.Bold)
+    Font(googleFont = spaceGroteskFont, fontProvider = googleFontProvider, weight = FontWeight.Medium),
+    Font(googleFont = spaceGroteskFont, fontProvider = googleFontProvider, weight = FontWeight.SemiBold),
+    Font(googleFont = spaceGroteskFont, fontProvider = googleFontProvider, weight = FontWeight.Bold)
 )
 
 val BeyondBodyFont = FontFamily(
@@ -32,32 +32,40 @@ val BeyondBodyFont = FontFamily(
 )
 
 val BeyondTypography = Typography(
+    displayMedium = TextStyle(
+        fontFamily = BeyondDisplayFont,
+        fontWeight = FontWeight.Bold,
+        fontSize = 38.sp,
+        lineHeight = 44.sp,
+        letterSpacing = (-1.0).sp
+    ),
     displaySmall = TextStyle(
         fontFamily = BeyondDisplayFont,
         fontWeight = FontWeight.Bold,
-        fontSize = 32.sp,
-        lineHeight = 38.sp,
-        letterSpacing = (-0.5).sp
+        fontSize = 34.sp,
+        lineHeight = 40.sp,
+        letterSpacing = (-0.8).sp
     ),
     headlineLarge = TextStyle(
         fontFamily = BeyondDisplayFont,
         fontWeight = FontWeight.Bold,
         fontSize = 28.sp,
         lineHeight = 34.sp,
-        letterSpacing = (-0.4).sp
+        letterSpacing = (-0.5).sp
     ),
     headlineMedium = TextStyle(
         fontFamily = BeyondDisplayFont,
         fontWeight = FontWeight.SemiBold,
         fontSize = 24.sp,
         lineHeight = 30.sp,
-        letterSpacing = (-0.25).sp
+        letterSpacing = (-0.3).sp
     ),
     headlineSmall = TextStyle(
         fontFamily = BeyondDisplayFont,
         fontWeight = FontWeight.SemiBold,
         fontSize = 20.sp,
-        lineHeight = 26.sp
+        lineHeight = 26.sp,
+        letterSpacing = (-0.2).sp
     ),
     titleLarge = TextStyle(
         fontFamily = BeyondDisplayFont,
@@ -80,14 +88,14 @@ val BeyondTypography = Typography(
     bodyLarge = TextStyle(
         fontFamily = BeyondBodyFont,
         fontWeight = FontWeight.Normal,
-        fontSize = 15.sp,
-        lineHeight = 23.sp
+        fontSize = 16.sp,
+        lineHeight = 25.sp
     ),
     bodyMedium = TextStyle(
         fontFamily = BeyondBodyFont,
         fontWeight = FontWeight.Normal,
         fontSize = 14.sp,
-        lineHeight = 21.sp
+        lineHeight = 22.sp
     ),
     bodySmall = TextStyle(
         fontFamily = BeyondBodyFont,

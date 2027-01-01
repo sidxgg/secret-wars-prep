@@ -32,6 +32,8 @@ class SettingsViewModel(val repository: BeyondRepository) : ViewModel() {
     val statusMessage: StateFlow<String?> = _statusMessage.asStateFlow()
 
     fun setThemeMode(mode: ThemeMode) = updatePrefs { it.copy(themeMode = mode) }
+    fun setAmoledBlack(enabled: Boolean) = updatePrefs { it.copy(amoledBlack = enabled) }
+    fun getAppSha1(): String = repository.authManager.getSigningSha1()
     fun setDynamicColor(enabled: Boolean) = updatePrefs { it.copy(useDynamicColor = enabled) }
     fun setReducedMotion(enabled: Boolean) = updatePrefs { it.copy(reducedMotionOverride = enabled) }
     fun setComfortDensity(enabled: Boolean) = updatePrefs { it.copy(comfortDensity = enabled) }
