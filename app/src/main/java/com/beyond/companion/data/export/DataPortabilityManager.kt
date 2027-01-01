@@ -47,7 +47,7 @@ object DataPortabilityManager {
     }
 
     private fun escapeCsv(value: String): String {
-        val needsQuotes = value.contains(",") || value.contains(""") || value.contains("\n")
-        return if (needsQuotes) ""${value.replace(""", """")}"" else value
+        val needsQuotes = value.contains(',') || value.contains('"') || value.contains('\n')
+        return if (needsQuotes) "\"${value.replace("\"", "\"\"")}\"" else value
     }
 }
