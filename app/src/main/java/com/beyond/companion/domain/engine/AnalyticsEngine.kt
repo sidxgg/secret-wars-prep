@@ -130,6 +130,7 @@ object AnalyticsEngine {
             }
             .toSortedMap()
             .entries
+            .toList()
             .takeLast(6)
             .map { (ym, entries) ->
                 val sampleInstant = Instant.ofEpochMilli(entries.first().timestampMillis).atZone(zoneId)
