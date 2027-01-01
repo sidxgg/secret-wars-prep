@@ -352,7 +352,7 @@ fun SettingsSubScreen(
                                     Button(onClick = { vm.syncNow() }, shape = CircleShape) {
                                         Text("Sync Now")
                                     }
-                                    OutlinedButton(onClick = { vm.signOut() }, shape = CircleShape) {
+                                    OutlinedButton(onClick = { vm.signOut(context) }, shape = CircleShape) {
                                         Text("Sign Out")
                                     }
                                 } else {

@@ -117,3 +117,11 @@ val BeyondTypography = Typography(
         fontFeatureSettings = "tnum"
     )
 )
+
+val TabularStatStyle = TextStyle(
+    fontFamily = BeyondDisplayFont,
+    fontWeight = FontWeight.Bold,
+    fontSize = 24.sp,
+    lineHeight = 30.sp,
+    fontFeatureSettings = "tnum"
+)

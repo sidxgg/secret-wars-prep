@@ -76,9 +76,9 @@ class SettingsViewModel(val repository: BeyondRepository) : ViewModel() {
         }
     }
 
-    fun signOut() {
+    fun signOut(activityContext: Context) {
         viewModelScope.launch {
-            repository.authManager.signOut()
+            repository.authManager.signOut(activityContext)
             _statusMessage.value = "Signed out. Switched to Local Guest Mode."
         }
     }

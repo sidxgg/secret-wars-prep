@@ -195,7 +195,7 @@ fun ExploreScreen(
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            if (state.filterState.hasActiveFilters) {
+            if (state.filterState.activeFilterCount > 0) {
                 Text(
                     text = "Reset filters",
                     style = MaterialTheme.typography.labelLarge,
@@ -245,10 +245,10 @@ fun ExploreScreen(
                 }
             }
 
-            BrowseLayoutMode.BY_PHASE, BrowseLayoutMode.BY_UNIVERSE, BrowseLayoutMode.BY_WATCH_PATH -> {
+            BrowseLayoutMode.PHASE_GROUPED, BrowseLayoutMode.UNIVERSE_GROUPED, BrowseLayoutMode.RECOMMENDED_PATH -> {
                 val grouped: Map<String, List<ContentItem>> = when (state.layoutMode) {
-                    BrowseLayoutMode.BY_PHASE -> state.items.groupBy { it.mcuPhase?.displayName ?: "Multiverse / Other" }
-                    BrowseLayoutMode.BY_UNIVERSE -> state.items.groupBy { "${it.universe.displayName} (${it.universe.designation})" }
+                    BrowseLayoutMode.PHASE_GROUPED -> state.items.groupBy { it.mcuPhase?.displayName ?: "Multiverse / Other" }
+                    BrowseLayoutMode.UNIVERSE_GROUPED -> state.items.groupBy { "${it.universe.displayName} (${it.universe.designation})" }
                     else -> state.items.groupBy { it.relevanceTier.displayName }
                 }
 
@@ -311,7 +311,7 @@ fun ExploreScreen(
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             WatchStatus.entries.forEach { st ->
                                 FilterChip(
-                                    selected = st in state.filterState.statuses,
+                                    selected = st in state.filterState.watchStatuses,
                                     onClick = { vm.toggleStatus(st) },
                                     label = { Text(st.displayName) },
                                     shape = CircleShape
