@@ -1,0 +1,4 @@
+-keepattributes *Annotation*, Signature, InnerClasses, EnclosingMethod
+-keep class com.beyond.companion.domain.model.** { *; }
+-keep class com.beyond.companion.data.local.** { *; }
+-keep class com.beyond.companion.data.export.** { *; }

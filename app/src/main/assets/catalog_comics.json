@@ -1,0 +1,90 @@
+[
+  {
+    "id": "comic_secret_wars_1984",
+    "title": "Marvel Super Heroes Secret Wars (1984\u20131985)",
+    "creators": "Jim Shooter, Mike Zeck, Bob Layton",
+    "issueRange": "Issues #1\u201312",
+    "releaseYear": 1984,
+    "relevanceTier": "TIER_2_STRONGLY_RECOMMENDED",
+    "evidenceConfidence": "OFFICIALLY_CONFIRMED",
+    "description": "The original crossover event in which the Beyonder transports Earth's heroes and villains to Battleworld. Famous for Doctor Doom's godlike ambition and Spider-Man discovering his black symbiote suit.",
+    "secretWarsConnection": "Origin of the 'Secret Wars' title, Battleworld concept, and Doctor Doom seizing cosmic power."
+  },
+  {
+    "id": "comic_hickman_f4",
+    "title": "Fantastic Four & FF by Jonathan Hickman (2009\u20132012)",
+    "creators": "Jonathan Hickman, Dale Eaglesham, Steve Epting",
+    "issueRange": "Fantastic Four #570\u2013588, #600\u2013611; FF #1\u201323",
+    "releaseYear": 2009,
+    "relevanceTier": "TIER_2_STRONGLY_RECOMMENDED",
+    "evidenceConfidence": "STRONGLY_SUPPORTED",
+    "description": "Hickman's acclaimed run establishes the Council of Reeds, Franklin Richards's limitless cosmic power, and the deep philosophical rivalry between Reed Richards and Victor von Doom.",
+    "secretWarsConnection": "Lays the emotional and cosmic foundation for Reed Richards, Franklin Richards, and Doctor Doom in 2015's Secret Wars."
+  },
+  {
+    "id": "comic_hickman_new_avengers",
+    "title": "New Avengers (2013\u20132015)",
+    "creators": "Jonathan Hickman, Steve Epting, Mike Deodato",
+    "issueRange": "Issues #1\u201333",
+    "releaseYear": 2013,
+    "relevanceTier": "TIER_1_ESSENTIAL",
+    "evidenceConfidence": "OFFICIALLY_CONFIRMED",
+    "description": "Black Panther, Reed Richards, Iron Man, Doctor Strange, Namor, Beast, and Black Bolt reform the Illuminati to confront Incursions\u2014catastrophic collisions between parallel Earths.",
+    "secretWarsConnection": "Introduces Incursions, Black Swans, and the moral crisis of destroying another Earth to save your own\u2014the exact framework adapted by the Multiverse Saga."
+  },
+  {
+    "id": "comic_hickman_avengers",
+    "title": "Avengers (2012\u20132015)",
+    "creators": "Jonathan Hickman, Jerome Ope\u00f1a, Stefano Caselli",
+    "issueRange": "Issues #1\u201344",
+    "releaseYear": 2012,
+    "relevanceTier": "TIER_1_ESSENTIAL",
+    "evidenceConfidence": "OFFICIALLY_CONFIRMED",
+    "description": "Captain America and Iron Man expand the Avengers into an unprecedented global and cosmic machine to face Builders, Ex Nihilo, and the collapse of the Multiverse.",
+    "secretWarsConnection": "Runs in tandem with New Avengers to build the grand Avengers ensemble leading into Time Runs Out."
+  },
+  {
+    "id": "comic_time_runs_out",
+    "title": "Avengers: Time Runs Out (2014\u20132015)",
+    "creators": "Jonathan Hickman, Jim Cheung, Stefano Caselli",
+    "issueRange": "Avengers #35\u201344 & New Avengers #24\u201333",
+    "releaseYear": 2014,
+    "relevanceTier": "TIER_1_ESSENTIAL",
+    "evidenceConfidence": "OFFICIALLY_CONFIRMED",
+    "description": "Eight months in the future, the Multiverse has shrunk to fewer than two dozen universes. Doctor Doom uncovers the identity of Rabum Alal while Reed Richards builds a life raft for the final Incursion.",
+    "secretWarsConnection": "The direct comic counterpart to Avengers: Doomsday\u2014culminating in the Final Incursion between Earth-616 and Earth-1610."
+  },
+  {
+    "id": "comic_secret_wars_2015",
+    "title": "Secret Wars (2015\u20132016)",
+    "creators": "Jonathan Hickman, Esad Ribi\u0107",
+    "issueRange": "Issues #1\u20139",
+    "releaseYear": 2015,
+    "relevanceTier": "TIER_1_ESSENTIAL",
+    "evidenceConfidence": "OFFICIALLY_CONFIRMED",
+    "description": "From the ashes of the destroyed Multiverse, God Emperor Doom rules a patchwork planet called Battleworld with Doctor Strange as his Sheriff\u2014until life-raft survivors from the old reality awaken.",
+    "secretWarsConnection": "Confirmed primary comic inspiration for Marvel Studios' Avengers: Secret Wars (2027), featuring Battleworld, God Emperor Doom, and Reed Richards's final confrontation."
+  },
+  {
+    "id": "comic_secret_wars_tieins_thor",
+    "title": "Thors (Secret Wars Battleworld Tie-In)",
+    "creators": "Jason Aaron, Chris Sprouse",
+    "issueRange": "Issues #1\u20134",
+    "releaseYear": 2015,
+    "relevanceTier": "TIER_3_OPTIONAL_CONTEXT",
+    "evidenceConfidence": "CONTEXTUAL",
+    "description": "A noir police procedural starring the Thor Corps\u2014an army of multiverse Thors who enforce God Emperor Doom's law across Battleworld.",
+    "secretWarsConnection": "Beloved Battleworld tie-in illustrating how Doom reshapes familiar heroes into his new cosmic order."
+  },
+  {
+    "id": "comic_infamous_iron_man",
+    "title": "Infamous Iron Man (2016\u20132017)",
+    "creators": "Brian Michael Bendis, Alex Maleev",
+    "issueRange": "Issues #1\u201312",
+    "releaseYear": 2016,
+    "relevanceTier": "TIER_4_BONUS_COMPLETIONIST",
+    "evidenceConfidence": "CONTEXTUAL",
+    "description": "In the aftermath of Secret Wars, Victor von Doom attempts a startling path of redemption by donning the mantle of Iron Man.",
+    "secretWarsConnection": "Thematic exploration of the mirror between Victor von Doom and Tony Stark."
+  }
+]
